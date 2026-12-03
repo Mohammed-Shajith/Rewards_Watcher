@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0: Always-on Azure server, alert retries, daily heartbeat
+
+- **Azure server** (`deploy/azure/`, guide in `docs/azure-server.md`):
+  `create-vm.sh` makes one small VM (default Central India, B2ats_v2, 30 GB
+  Standard HDD) that installs the watcher on first boot; `finish-setup.sh`
+  copies your settings and sign-in and installs the service; `prices.py`
+  compares VM prices per region first. The guide covers cost, what to do when
+  the sign-in expires, and rebuilding everything from a fresh clone.
+- **Alerts are retried** (3 attempts) for ntfy and email, so one network
+  hiccup can't swallow a restock alert.
+- **Daily "alive" push** (ntfy, quiet, 09:00 by default): checks OK/failed and
+  the last result. If it stops arriving, the watcher or server is down.
+  Config: `"heartbeat": {"enabled": true, "hour": 9}`.
+- systemd service never stops restarting after crashes; `push-session.sh`
+  uses the Azure VM key automatically.
+
 ## 3.0.0: Android app
 
 - First stable **Android app** release: native, **58 KB**, no libraries.

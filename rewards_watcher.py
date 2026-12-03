@@ -35,7 +35,7 @@ from datetime import datetime
 from email.message import EmailMessage
 from pathlib import Path
 
-__version__ = "2.1.1"
+__version__ = "2.2.0"
 
 HERE = Path(__file__).resolve().parent
 CONFIG_PATH = HERE / "config.json"
@@ -56,6 +56,7 @@ DEFAULT_CONFIG = {
     "extra_skus": [],
     "mac_notifications": True,
     "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": ""},
+    "heartbeat": {"enabled": True, "hour": 9},
     "email": {"enabled": False, "smtp_host": "smtp.gmail.com", "smtp_port": 465,
               "security": "ssl", "username": "", "password": "", "from": "",
               "to": []},
@@ -385,9 +386,20 @@ def db():
         CREATE TABLE IF NOT EXISTS events (
             n INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT,
             item_id TEXT, title TEXT, price INTEGER, event TEXT);
+        CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
         """
     )
     return con
+
+
+def get_meta(con, key):
+    row = con.execute("SELECT v FROM meta WHERE k=?", (key,)).fetchone()
+    return row[0] if row else None
+
+
+def set_meta(con, key, value):
+    con.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", (key, value))
+    con.commit()
 
 
 def now():
@@ -498,7 +510,21 @@ def whatsapp(cfg, text):
         print("  WhatsApp alert failed:", e)
 
 
-def ntfy(cfg, title, text, url=None, urgent=False):
+def _retry(label, fn, delays=(3, 15)):
+    """Run fn, retrying after short pauses, so one network blip can't swallow
+    a restock alert. Never raises: an alert failure must not stop the watcher."""
+    for i in range(len(delays) + 1):
+        try:
+            fn()
+            return True
+        except Exception as e:
+            if i == len(delays):
+                print(f"  {label} failed: {e}")
+                return False
+            time.sleep(delays[i])
+
+
+def ntfy(cfg, title, text, url=None, urgent=False, quiet=False):
     """Phone push via ntfy (free app for Android/iOS). Sent as JSON so
     characters like ₹ and — survive. Anyone who knows the topic name can
     read it, so keep the topic long and random."""
@@ -511,8 +537,8 @@ def ntfy(cfg, title, text, url=None, urgent=False):
         "message": text,
         # 5 = max (restocks), 4 = high. Priority 3 and below don't show a
         # pop-up banner on Android, only an entry in the notification shade.
-        "priority": 5 if urgent else 4,
-        "tags": ["rotating_light"] if urgent else ["bell"],
+        "priority": 2 if quiet else (5 if urgent else 4),
+        "tags": ["white_check_mark"] if quiet else (["rotating_light"] if urgent else ["bell"]),
     }
     if url:
         body["click"] = url
@@ -523,11 +549,11 @@ def ntfy(cfg, title, text, url=None, urgent=False):
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    try:
+    def send():
         with urllib.request.urlopen(req, timeout=20) as r:
             r.read()
-    except Exception as e:  # never let an alert failure stop the watcher
-        print("  ntfy alert failed:", e)
+
+    _retry("ntfy alert", send)
 
 
 def email(cfg, title, text, url=None, urgent=False):
@@ -561,7 +587,7 @@ def email(cfg, title, text, url=None, urgent=False):
     port = int(e.get("smtp_port", 465))
     security = e.get("security", "ssl")
     password = os.environ.get("RW_EMAIL_PASSWORD") or e.get("password", "")
-    try:
+    def send():
         if security == "ssl":
             server = smtplib.SMTP_SSL(host, port, timeout=30)
         else:
@@ -572,8 +598,8 @@ def email(cfg, title, text, url=None, urgent=False):
             if e.get("username") and password:
                 server.login(e["username"], password)
             server.send_message(msg)
-    except Exception as ex:  # never let an alert failure stop the watcher
-        print("  email alert failed:", ex)
+
+    _retry("email alert", send)
 
 
 def alert(cfg, title, text, url=None, urgent=False):
@@ -660,21 +686,56 @@ def cmd_check(cfg):
         print("\nNot signed in, so stock status can't be read. Run the login command.")
 
 
+class Heartbeat:
+    """Once a day (default 09:00 server time) send a quiet 'still alive' push
+    through ntfy. If it ever stops arriving, the watcher or its server is down.
+    Sent right after a restart too, if today's one hasn't gone out yet."""
+
+    def __init__(self, cfg, con):
+        hb = cfg.get("heartbeat", {})
+        self.cfg, self.con = cfg, con
+        self.on = bool(hb.get("enabled", True)) and bool(cfg.get("ntfy", {}).get("enabled"))
+        self.hour = int(hb.get("hour", 9))
+        self.ok = self.failed = 0
+        self.state = "starting up"
+
+    def note(self, ok, state):
+        self.ok += bool(ok)
+        self.failed += not ok
+        self.state = state
+
+    def maybe_send(self):
+        if not self.on:
+            return
+        t = datetime.now()
+        today = t.strftime("%Y-%m-%d")
+        if t.hour < self.hour or get_meta(self.con, "heartbeat_date") == today:
+            return
+        ntfy(self.cfg, "Rewards_Watcher is alive",
+             f"{self.ok} checks OK, {self.failed} failed since the last update. "
+             f"Last: {self.state}.", quiet=True)
+        set_meta(self.con, "heartbeat_date", today)
+        self.ok = self.failed = 0
+
+
 def cmd_run(cfg):
     interval = max(float(cfg["interval_minutes"]), MIN_INTERVAL_MIN) * 60
     con = db()
     warned_signed_out = False
     failures = 0
+    hb = Heartbeat(cfg, con)
     print(f"Rewards_Watcher {__version__}: watching every {interval / 60:g} min "
           f"(fetcher: {fetcher_name(cfg)}). Ctrl+C to stop.")
     with make_store(cfg) as store:
         while True:
             stamp = datetime.now().strftime("%H:%M:%S")
+            hb.maybe_send()
             try:
                 signed_in, items = store.fetch()
                 failures = 0
             except Exception as e:
                 failures += 1
+                hb.note(False, f"check failed ({e})")
                 print(f"[{stamp}] check failed ({failures}): {e}")
                 if failures == 5:
                     alert(cfg, "Rewards_Watcher having trouble",
@@ -683,6 +744,7 @@ def cmd_run(cfg):
                 continue
 
             if not signed_in:
+                hb.note(False, "SIGNED OUT, sign in again")
                 print(f"[{stamp}] signed out, stock unknown")
                 if not warned_signed_out:
                     if store.mode == "session" and PROFILE_DIR.exists():
@@ -702,6 +764,7 @@ def cmd_run(cfg):
 
             events = record(con, items)
             in_stock = sum(i["in_stock"] for i in items.values())
+            hb.note(True, f"{len(items)} cards, {in_stock} in stock")
             print(f"[{stamp}] {len(items)} items, {in_stock} in stock")
             restocked = {it["id"] for ev, it in events if ev == "restocked"}
             for ev, it in events:
