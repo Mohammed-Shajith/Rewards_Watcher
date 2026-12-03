@@ -33,8 +33,8 @@ c["auth"] = "session"
 json.dump(c, open("config.json", "w"), indent=2, ensure_ascii=False)
 EOF'
 
-echo "==> Installing the always-on service"
-"${SSH[@]}" 'cd Rewards_Watcher && ./deploy/install-service.sh'
+echo "==> Starting the always-on service"
+"${SSH[@]}" 'cd Rewards_Watcher && if systemctl cat rewards-watcher >/dev/null 2>&1; then sudo systemctl restart rewards-watcher; else ./deploy/install-service.sh; fi'
 
 echo "==> Sending a test alert"
 "${SSH[@]}" 'cd Rewards_Watcher && .venv/bin/python rewards_watcher.py test-alert'

@@ -14,6 +14,10 @@
   the last result. If it stops arriving, the watcher or server is down.
   Config: `"heartbeat": {"enabled": true, "hour": 9, "timezone": "Asia/Kolkata"}`
   (own timezone, independent of the machine's clock).
+- **Existing VM route** (`deploy/azure/use-existing-vm.sh`, `provision-vm.sh`):
+  adds the watcher to a VM you already have as a separate user and service,
+  through Azure's run command (no SSH key needed to start). Nothing that
+  already runs on the VM is touched.
 - systemd service never stops restarting after crashes; `push-session.sh`
   uses the Azure VM key automatically.
 

@@ -65,8 +65,26 @@ installs the **systemd service** and sends a test alert.
 
 Change the defaults with environment variables, for example
 `LOCATION=southindia SIZE=Standard_B1s ./deploy/azure/create-vm.sh`.
-Already have a suitable Ubuntu VM? Clone the repo into `~/Rewards_Watcher`,
-run `python3 -m venv .venv` there, then use `finish-setup.sh` the same way.
+### Already have an Azure VM? Use it (no new VM, no extra credit)
+
+If you already run a Linux VM, add the watcher to it as a separate service. This
+leaves whatever runs there untouched, and needs no SSH key to start, because it
+goes through Azure's "run command":
+
+```bash
+az login
+./deploy/azure/use-existing-vm.sh <resource-group> <vm-name>
+./deploy/azure/finish-setup.sh rewardswatcher@<the-ip-it-printed>
+```
+
+`provision-vm.sh` (run on the VM by the first script) creates a separate
+unprivileged user **`rewardswatcher`** with its own folder, installs the
+service, adds an SSH key for that user only, and lets it restart just its own
+service. Nothing about your other user accounts or services changes, and the
+VM's clock and timezone stay as they are.
+
+> If `az login --use-device-code` is blocked ("security defaults"), use plain
+> `az login --tenant <tenant-id>`, which opens a browser window instead.
 
 ## Alerts on an iPhone
 
@@ -96,10 +114,13 @@ so a late alert is mainly useful to know it happened.)
 
 ## Day-2: what you do, and when
 
+`<user>` is `azureuser` for a VM made by `create-vm.sh`, or `rewardswatcher` when you
+used an existing VM.
+
 | Situation | What to do |
 |---|---|
-| "Rewards_Watcher signed out" alert | Your Microsoft sign-in expired. On a computer with the full install run `.venv/bin/python rewards_watcher.py login`, then `./deploy/push-session.sh azureuser@<ip>`. The VM picks it up on its next check |
-| Is it running? | `ssh -i ~/.ssh/rewards_azure_ed25519 azureuser@<ip> 'sudo systemctl status rewards-watcher --no-pager'` |
+| "Rewards_Watcher signed out" alert | Your Microsoft sign-in expired. On a computer with the full install run `.venv/bin/python rewards_watcher.py login`, then `./deploy/push-session.sh <user>@<ip>`. The VM picks it up on its next check |
+| Is it running? | `ssh -i ~/.ssh/rewards_azure_ed25519 <user>@<ip> 'sudo systemctl status rewards-watcher --no-pager'` |
 | Live log | `... 'journalctl -u rewards-watcher -f'` |
 | Restock history | `... 'cd Rewards_Watcher && .venv/bin/python rewards_watcher.py history'` |
 | Update the watcher | `... 'cd Rewards_Watcher && git pull && sudo systemctl restart rewards-watcher'` |
