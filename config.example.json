@@ -17,7 +17,8 @@
   },
   "heartbeat": {
     "enabled": true,
-    "hour": 9
+    "hour": 9,
+    "timezone": "Asia/Kolkata"
   },
   "email": {
     "enabled": false,

@@ -14,8 +14,9 @@ requests, no browser, standard library only.
 
 ## What it costs: read this first
 
-A VM is billed by the hour, and **the region decides the price**. Not every
-region has small VMs. Check before you create anything:
+A VM is billed by the hour, and **the region decides the price**. Check before you
+create anything. Azure's public price list can be incomplete for newer regions, so
+confirm with `az vm list-skus` and, after a day, *Cost Management*:
 
 ```bash
 python3 deploy/azure/prices.py                       # India regions
@@ -28,7 +29,7 @@ Prices on 3 Dec 2026 (Azure's public price list, USD per month, re-check them):
 |---|---|---|
 | **centralindia** (Pune) ⭐ | **B2ats_v2 ≈ $4** (1 GB RAM), also B1ls $4, B1s $8 | Small burstable VMs exist here |
 | southindia (Chennai) | B1s ≈ $11 | |
-| **indiasouthcentral** (Hyderabad) | **≈ $44** (no burstable B-series listed) | About 10× the price. A $100 credit would last ~2 months |
+| **indiasouthcentral** (Hyderabad) | B2ats_v2 is available (a student subscription runs one there) | Azure's public price list shows no B-series prices for this region, so the cost can't be checked in advance. Compare *Cost Management* after a day |
 
 Per month on top of the VM: 30 GB Standard HDD disk ≈ $1.7, Standard static
 public IP ≈ $3.7. So **Central India ≈ $9.4/month**, and ≈ **$5.4/month** if
@@ -89,7 +90,8 @@ so a late alert is mainly useful to know it happened.)
 - Every request has a timeout, and 5 failed checks in a row sends an alert.
 - **Daily "alive" push** at 09:00 (India time, quiet): *"N checks OK, M failed,
   last: 2 cards, 0 in stock"*. If it stops arriving, check the VM. Turn it off or
-  change the hour with `"heartbeat": {"enabled": true, "hour": 9}` in `config.json`.
+  change the time with `"heartbeat": {"enabled": true, "hour": 9, "timezone": "Asia/Kolkata"}` in `config.json`
+  (it uses its own timezone setting, so the VM's clock doesn't matter).
 - Ubuntu installs security updates automatically.
 
 ## Day-2: what you do, and when

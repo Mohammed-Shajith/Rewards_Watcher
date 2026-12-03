@@ -56,7 +56,7 @@ DEFAULT_CONFIG = {
     "extra_skus": [],
     "mac_notifications": True,
     "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": ""},
-    "heartbeat": {"enabled": True, "hour": 9},
+    "heartbeat": {"enabled": True, "hour": 9, "timezone": "Asia/Kolkata"},
     "email": {"enabled": False, "smtp_host": "smtp.gmail.com", "smtp_port": 465,
               "security": "ssl", "username": "", "password": "", "from": "",
               "to": []},
@@ -406,6 +406,15 @@ def now():
     return datetime.now().isoformat(timespec="seconds")
 
 
+def now_in(tz_name):
+    """Current time in an IANA timezone (falls back to the machine's own clock)."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo(tz_name))
+    except Exception:
+        return datetime.now()
+
+
 def record(con, items):
     """Compare with the last check, save the new state and return events
     as (event, item). Events: restocked, sold_out, listed, delisted."""
@@ -687,7 +696,7 @@ def cmd_check(cfg):
 
 
 class Heartbeat:
-    """Once a day (default 09:00 server time) send a quiet 'still alive' push
+    """Once a day (default 09:00 India time) send a quiet 'still alive' push
     through ntfy. If it ever stops arriving, the watcher or its server is down.
     Sent right after a restart too, if today's one hasn't gone out yet."""
 
@@ -696,6 +705,7 @@ class Heartbeat:
         self.cfg, self.con = cfg, con
         self.on = bool(hb.get("enabled", True)) and bool(cfg.get("ntfy", {}).get("enabled"))
         self.hour = int(hb.get("hour", 9))
+        self.tz = hb.get("timezone", "Asia/Kolkata")
         self.ok = self.failed = 0
         self.state = "starting up"
 
@@ -707,7 +717,7 @@ class Heartbeat:
     def maybe_send(self):
         if not self.on:
             return
-        t = datetime.now()
+        t = now_in(self.tz)
         today = t.strftime("%Y-%m-%d")
         if t.hour < self.hour or get_meta(self.con, "heartbeat_date") == today:
             return

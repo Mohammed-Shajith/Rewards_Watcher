@@ -48,7 +48,7 @@ def main():
                          sorted(small.items(), key=lambda kv: kv[1])[:4])
         cheapest = ", ".join(f"{n[9:]} ${p * HOURS:.0f}" for n, p in
                              sorted(best.items(), key=lambda kv: kv[1])[:3])
-        print(f"{region:<18} burstable B-series: {line or 'NONE listed'}")
+        print(f"{region:<18} burstable B-series: {line or 'none listed (the public list can be incomplete: check az vm list-skus)'}")
         print(f"{'':<18} cheapest of all sizes: {cheapest}")
     print("\nAlso per month, in most regions: 30 GB Standard HDD disk ~$1.7, "
           "Standard static public IP ~$3.7.")

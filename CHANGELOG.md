@@ -12,7 +12,8 @@
   hiccup can't swallow a restock alert.
 - **Daily "alive" push** (ntfy, quiet, 09:00 by default): checks OK/failed and
   the last result. If it stops arriving, the watcher or server is down.
-  Config: `"heartbeat": {"enabled": true, "hour": 9}`.
+  Config: `"heartbeat": {"enabled": true, "hour": 9, "timezone": "Asia/Kolkata"}`
+  (own timezone, independent of the machine's clock).
 - systemd service never stops restarting after crashes; `push-session.sh`
   uses the Azure VM key automatically.
 
