@@ -18,6 +18,11 @@
   adds the watcher to a VM you already have as a separate user and service,
   through Azure's run command (no SSH key needed to start). Nothing that
   already runs on the VM is touched.
+- **Quick retries for temporary errors**: the store's own 503s and short network
+  drops are retried after 20 s and 60 s before a check counts as failed. Only
+  5xx and network errors are retried. A calmer alert after 6 failed checks
+  (`trouble_after_failures`) says whether it's Microsoft's errors or the
+  server's connection, and a "store is back" push follows when it clears.
 - systemd service never stops restarting after crashes; `push-session.sh`
   uses the Azure VM key automatically.
 

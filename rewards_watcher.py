@@ -57,6 +57,8 @@ DEFAULT_CONFIG = {
     "mac_notifications": True,
     "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": ""},
     "heartbeat": {"enabled": True, "hour": 9, "timezone": "Asia/Kolkata"},
+    "retry_seconds": [20, 60],
+    "trouble_after_failures": 6,
     "email": {"enabled": False, "smtp_host": "smtp.gmail.com", "smtp_port": 465,
               "security": "ssl", "username": "", "password": "", "from": "",
               "to": []},
@@ -695,6 +697,43 @@ def cmd_check(cfg):
         print("\nNot signed in, so stock status can't be read. Run the login command.")
 
 
+def is_transient(e):
+    """Errors worth retrying within seconds: the store's own 5xx hiccups
+    (Microsoft returns a 503 now and then) and short network drops."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code >= 500
+    if isinstance(e, (urllib.error.URLError, OSError, TimeoutError)):
+        return True
+    return bool(re.search(r"HTTP 5\d\d", str(e)))
+
+
+def fetch_with_retry(store, delays=(20, 60), sleep=None):
+    """store.fetch(), retried after short pauses on transient errors, so a
+    single 503 doesn't leave a 4-minute blind spot. Other errors raise at once."""
+    for i in range(len(delays) + 1):
+        try:
+            return store.fetch()
+        except Exception as e:
+            if i == len(delays) or not is_transient(e):
+                raise
+            print(f"  temporary error ({e}); retrying in {delays[i]:g}s")
+            (sleep or time.sleep)(delays[i])
+
+
+def trouble_alert(cfg, failures, minutes, last_error):
+    """The 'store is having trouble' alert. It says whose problem it is."""
+    m = re.search(r"HTTP (5\d\d)", str(last_error))
+    if m:
+        alert(cfg, "Rewards store is having trouble",
+              f"Microsoft's store has returned errors (HTTP {m.group(1)}) for the last "
+              f"{failures} checks (about {minutes} min). Nothing for you to do: the "
+              "watcher keeps retrying and will tell you when it's back.")
+    else:
+        alert(cfg, "Rewards_Watcher can't reach the store",
+              f"The last {failures} checks failed (about {minutes} min). Last error: "
+              f"{last_error}. If this lasts, check the server's internet connection.")
+
+
 class Heartbeat:
     """Once a day (default 09:00 India time) send a quiet 'still alive' push
     through ntfy. If it ever stops arriving, the watcher or its server is down.
@@ -733,6 +772,9 @@ def cmd_run(cfg):
     con = db()
     warned_signed_out = False
     failures = 0
+    retry = tuple(cfg.get("retry_seconds", (20, 60)))
+    trouble_after = int(cfg.get("trouble_after_failures", 6))
+    trouble_alerted = False
     hb = Heartbeat(cfg, con)
     print(f"Rewards_Watcher {__version__}: watching every {interval / 60:g} min "
           f"(fetcher: {fetcher_name(cfg)}). Ctrl+C to stop.")
@@ -741,15 +783,18 @@ def cmd_run(cfg):
             stamp = datetime.now().strftime("%H:%M:%S")
             hb.maybe_send()
             try:
-                signed_in, items = store.fetch()
+                signed_in, items = fetch_with_retry(store, retry)
                 failures = 0
+                if trouble_alerted:
+                    ntfy(cfg, "Rewards store is back", "Checks work again. Watching as normal.")
+                    trouble_alerted = False
             except Exception as e:
                 failures += 1
                 hb.note(False, f"check failed ({e})")
                 print(f"[{stamp}] check failed ({failures}): {e}")
-                if failures == 5:
-                    alert(cfg, "Rewards_Watcher having trouble",
-                          f"5 checks in a row failed. Last error: {e}")
+                if failures == trouble_after:
+                    trouble_alert(cfg, failures, round(failures * interval / 60), e)
+                    trouble_alerted = True
                 time.sleep(interval)
                 continue
 

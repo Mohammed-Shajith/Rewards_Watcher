@@ -105,7 +105,13 @@ so a late alert is mainly useful to know it happened.)
 
 - **systemd** starts it on boot and restarts it 30 seconds after any crash, with
   no limit on restarts.
-- Every request has a timeout, and 5 failed checks in a row sends an alert.
+- **Microsoft's store returns a 503 error now and then** (about 5% of checks, from any
+  network). A failed check is retried after 20 s and again after 60 s before it
+  counts as failed, so a single hiccup no longer leaves a 4-minute blind spot.
+- After **6 failed checks in a row** (about 25 min) you get one calm alert, *"Rewards store
+  is having trouble"*, saying whether it's Microsoft's errors or the server's
+  connection, and a *"Rewards store is back"* push when it clears. Tune with
+  `"retry_seconds": [20, 60]` and `"trouble_after_failures": 6` in `config.json`.
 - **Daily "alive" push** at 09:00 (India time, quiet): *"N checks OK, M failed,
   last: 2 cards, 0 in stock"*. If it stops arriving, check the VM. Turn it off or
   change the time with `"heartbeat": {"enabled": true, "hour": 9, "timezone": "Asia/Kolkata"}` in `config.json`

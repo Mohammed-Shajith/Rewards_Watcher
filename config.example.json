@@ -20,6 +20,11 @@
     "hour": 9,
     "timezone": "Asia/Kolkata"
   },
+  "retry_seconds": [
+    20,
+    60
+  ],
+  "trouble_after_failures": 6,
   "email": {
     "enabled": false,
     "smtp_host": "smtp.gmail.com",
