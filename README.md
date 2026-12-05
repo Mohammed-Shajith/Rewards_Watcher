@@ -84,12 +84,15 @@ Details and the developer guide: [android/README.md](android/README.md).
 
 ## Other ways to run it
 
-The original **Python watcher** runs on a Mac, Linux PC or an always-on server
-(Raspberry Pi, Oracle free tier), and alerts you by **ntfy push, email, Mac
-notifications or WhatsApp**. Useful if you don't use Android, or want alerts on
-several devices.
+The original **Python watcher** runs on a Mac, Linux PC or an always-on server,
+and alerts you by **ntfy push, email, Mac notifications or WhatsApp**. Useful if
+you don't use Android, or want alerts on several devices.
 
-→ **[Desktop & server guide](docs/desktop.md)**
+- 📱 **iPhone (or any phone), always on:** run it on a tiny **Azure VM**
+  (about $5–9 a month, covered by the Azure for Students credit) and get alerts
+  by ntfy and email, even while your phone is offline.
+  → **[Azure server guide](docs/azure-server.md)**
+- 💻 Mac, Linux, Raspberry Pi: → **[Desktop & server guide](docs/desktop.md)**
 
 ## Contributing
 

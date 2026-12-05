@@ -11,6 +11,10 @@ if [ $# -lt 1 ]; then
   exit 1
 fi
 HOST="$1"
+# Use the Azure VM key if it exists (created by deploy/azure/create-vm.sh); override with KEY=...
+KEY="${KEY:-$HOME/.ssh/rewards_azure_ed25519}"
+SSH_OPTS=()
+[ -f "$KEY" ] && SSH_OPTS=(-i "$KEY" -o IdentitiesOnly=yes)
 REMOTE_DIR="${2:-Rewards_Watcher}"
 
 AGENT="gui/$(id -u)/com.rewardswatcher.agent"
@@ -31,6 +35,6 @@ if [ "$paused" = true ]; then
 fi
 
 echo "==> Copying to $HOST:$REMOTE_DIR/session.json"
-scp -q session.json "$HOST:$REMOTE_DIR/session.json"
-ssh "$HOST" "chmod 600 '$REMOTE_DIR/session.json'"
+scp -q "${SSH_OPTS[@]}" session.json "$HOST:$REMOTE_DIR/session.json"
+ssh "${SSH_OPTS[@]}" "$HOST" "chmod 600 '$REMOTE_DIR/session.json'"
 echo "Done. The watcher on the server reloads it on its next check."

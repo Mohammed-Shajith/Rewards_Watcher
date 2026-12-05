@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.2.0: Always-on Azure server, alert retries, daily heartbeat
+
+- **Azure server** (`deploy/azure/`, guide in `docs/azure-server.md`):
+  `create-vm.sh` makes one small VM (default Central India, B2ats_v2, 30 GB
+  Standard HDD) that installs the watcher on first boot; `finish-setup.sh`
+  copies your settings and sign-in and installs the service; `prices.py`
+  compares VM prices per region first. The guide covers cost, what to do when
+  the sign-in expires, and rebuilding everything from a fresh clone.
+- **Alerts are retried** (3 attempts) for ntfy and email, so one network
+  hiccup can't swallow a restock alert.
+- **Daily "alive" push** (ntfy, quiet, 09:00 by default): checks OK/failed and
+  the last result. If it stops arriving, the watcher or server is down.
+  Config: `"heartbeat": {"enabled": true, "hour": 9, "timezone": "Asia/Kolkata"}`
+  (own timezone, independent of the machine's clock).
+- **Existing VM route** (`deploy/azure/use-existing-vm.sh`, `provision-vm.sh`):
+  adds the watcher to a VM you already have as a separate user and service,
+  through Azure's run command (no SSH key needed to start). Nothing that
+  already runs on the VM is touched.
+- **Quick retries for temporary errors**: the store's own 503s and short network
+  drops are retried after 20 s and 60 s before a check counts as failed. Only
+  5xx and network errors are retried. A calmer alert after 6 failed checks
+  (`trouble_after_failures`) says whether it's Microsoft's errors or the
+  server's connection, and a "store is back" push follows when it clears.
+- systemd service never stops restarting after crashes; `push-session.sh`
+  uses the Azure VM key automatically.
+
 ## 3.0.0: Android app
 
 - First stable **Android app** release: native, **58 KB**, no libraries.

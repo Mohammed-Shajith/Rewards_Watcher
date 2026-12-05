@@ -1,0 +1,14 @@
+#cloud-config
+# First-boot setup for the Rewards_Watcher VM on Azure (used by create-vm.sh,
+# which fills in __ADMIN__ and __REPO_URL__). Lite mode needs only Python's
+# standard library, so there's nothing to download beyond the repo itself.
+timezone: Asia/Kolkata
+package_update: true
+packages:
+  - python3
+  - python3-venv
+  - git
+runcmd:
+  - [sudo, -u, __ADMIN__, git, clone, "__REPO_URL__", /home/__ADMIN__/Rewards_Watcher]
+  - [sudo, -u, __ADMIN__, python3, -m, venv, /home/__ADMIN__/Rewards_Watcher/.venv]
+  - [touch, /var/lib/rewards-watcher-ready]
