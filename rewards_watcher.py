@@ -35,7 +35,7 @@ from datetime import datetime
 from email.message import EmailMessage
 from pathlib import Path
 
-__version__ = "2.2.0"
+__version__ = "2.2.1"
 
 HERE = Path(__file__).resolve().parent
 CONFIG_PATH = HERE / "config.json"
@@ -111,11 +111,22 @@ def parse_store(html):
                 "id": it["id"],
                 "title": it.get("fullTitle") or it.get("title") or it["id"],
                 "price": it.get("price"),
-                # isDisabled means "out of stock" only when signed in
-                "in_stock": not it["isDisabled"],
+                # isDisabled means "out of stock" only when signed in. The store
+                # sends the real boolean `true` when a card is out of stock, but
+                # the text "$undefined" (React's marker for "no value") when it is
+                # available. Only `true` means out of stock: testing the value
+                # for truthiness read "$undefined" as out of stock, so in-stock
+                # cards were never detected.
+                "in_stock": not is_disabled(it["isDisabled"]),
                 "url": BASE + it.get("href", "/redeem/sku/" + it["id"]),
             }
     return signed_in, items
+
+
+def is_disabled(value):
+    """True only for a real 'disabled' flag: the boolean true (or the text
+    "true"). False, missing and the text "$undefined" all mean available."""
+    return value is True or (isinstance(value, str) and value.strip().lower() == "true")
 
 
 def _matches(item, terms):
@@ -622,6 +633,18 @@ def alert(cfg, title, text, url=None, urgent=False):
     whatsapp(cfg, f"{title}\n{text}" + (f"\n{url}" if url else ""))
 
 
+def cards_summary(items, cfg):
+    """One line per card for the daily message, e.g. 'Overwatch Digital: IN STOCK;
+    ₹1000 Flipkart: out'. Ignored cards are marked, so a card you aren't alerted
+    about can't look like 'nothing in stock'."""
+    parts = []
+    for it in items.values():
+        name = " ".join(re.sub(r"[^\w\s₹]", " ", it["title"]).split()[:2]) or it["id"]
+        state = "IN STOCK" if it["in_stock"] else "out"
+        parts.append(f"{name}: {state}" + ("" if wanted(it, cfg) else " (ignored)"))
+    return "; ".join(parts) or "no cards found"
+
+
 def pts(p):
     return f"{p:,} pts" if isinstance(p, int) else "? pts"
 
@@ -819,7 +842,7 @@ def cmd_run(cfg):
 
             events = record(con, items)
             in_stock = sum(i["in_stock"] for i in items.values())
-            hb.note(True, f"{len(items)} cards, {in_stock} in stock")
+            hb.note(True, cards_summary(items, cfg))
             print(f"[{stamp}] {len(items)} items, {in_stock} in stock")
             restocked = {it["id"] for ev, it in events if ev == "restocked"}
             for ev, it in events:

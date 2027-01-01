@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.1: Critical fix: in-stock cards were read as out of stock
+
+- **Bug (all versions before this one, Python and Android):** the store sends the
+  text `"$undefined"` (React's marker for "no value") in `isDisabled` when a card is
+  **available**, and the real boolean `true` only when it is out of stock. The watcher
+  tested the value for truthiness, so `"$undefined"` counted as disabled and an
+  in-stock card was reported as out of stock. **No restock of any card could ever be
+  detected or alerted.** Now only a real `true` means out of stock.
+- The daily "alive" message lists each card and its state (and marks ignored cards),
+  instead of a bare "N in stock".
+- Android source fixed too; the published v3.0.0 app file still contains the bug.
+
 ## 2.2.0: Always-on Azure server, alert retries, daily heartbeat
 
 - **Azure server** (`deploy/azure/`, guide in `docs/azure-server.md`):
