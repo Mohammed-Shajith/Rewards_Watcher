@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.1: Android, critical fix (replaces 3.0.0)
+
+- **Fixes the bug that made 3.0.0 unable to see any card as in stock.** The store sends
+  the text `"$undefined"` in `isDisabled` when a card is available; the app read that as
+  "out of stock". Only a real `true` now means out of stock. **If you installed 3.0.0,
+  install 3.0.1 over it.** It's signed with the same key, so it updates in place, and
+  your sign-in and settings are kept.
+
 ## 2.2.1: Critical fix: in-stock cards were read as out of stock
 
 - **Bug (all versions before this one, Python and Android):** the store sends the
@@ -10,7 +18,7 @@
   detected or alerted.** Now only a real `true` means out of stock.
 - The daily "alive" message lists each card and its state (and marks ignored cards),
   instead of a bare "N in stock".
-- Android source fixed too; the published v3.0.0 app file still contains the bug.
+- The Android app has the same fix: see 3.0.1 below. **Do not use the 3.0.0 app file.**
 
 ## 2.2.0: Always-on Azure server, alert retries, daily heartbeat
 

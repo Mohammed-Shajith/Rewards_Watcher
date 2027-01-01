@@ -2,7 +2,7 @@
 
 **Get a phone notification the moment a Microsoft Rewards gift card is back in stock.**
 
-**v3.0.0** · [Download the Android app](https://github.com/Mohammed-Shajith/Rewards_Watcher/releases/latest) · [Changelog](CHANGELOG.md)
+**v3.0.1** · [Download the Android app](https://github.com/Mohammed-Shajith/Rewards_Watcher/releases/latest) · [Changelog](CHANGELOG.md)
 
 In India (and some other regions), Microsoft Rewards gift cards like Amazon
 and Flipkart are almost always "out of stock", and when they restock they
@@ -25,7 +25,7 @@ so you can redeem before it's gone.
 
 ## Install (Android 10+)
 
-1. Download **`RewardsWatcher-3.0.0.apk`** from the
+1. Download **`RewardsWatcher-3.0.1.apk`** from the
    [latest release](https://github.com/Mohammed-Shajith/Rewards_Watcher/releases/latest)
    and open it on your phone. Allow installing from your browser or file manager when asked.
 2. Open **Rewards Watcher** → **Sign in with Microsoft**. Sign in, and tap **Done** once you can see your points.
