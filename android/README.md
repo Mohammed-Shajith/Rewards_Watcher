@@ -13,13 +13,13 @@ ntfy, no Python.
   after a reboot or update.
 - **Read-only**, like the desktop version: it never redeems anything.
 
-> **3.0.0**. Tested for 3+ days on a Realme 11 Pro+ (Android 15 /
+> **3.0.1**. Tested for 3+ days on a Realme 11 Pro+ (Android 15 /
 > ColorOS): checks every ~10 min day and night, longest gap 15 min,
 > about 0.3% battery a day. See [Size & battery](#size--battery).
 
 ## Install
 
-1. Download `RewardsWatcher-3.0.0.apk` from the
+1. Download `RewardsWatcher-3.0.1.apk` from the
    [latest release](https://github.com/Mohammed-Shajith/Rewards_Watcher/releases),
    or build it (below).
 2. Open it on your phone and allow installing apps from your browser or file

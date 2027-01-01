@@ -3,7 +3,7 @@
 > Looking for the phone app? See the [main README](../README.md). This page covers the
 > original Python watcher for a Mac, Linux PC or server, with ntfy, email, Mac and WhatsApp alerts.
 
-**v3.0.0** · [Changelog](../CHANGELOG.md) · 📱 **[Android app](../android/README.md)**: recommended, runs on your phone, no computer needed
+**v3.0.1** · [Changelog](../CHANGELOG.md) · 📱 **[Android app](../android/README.md)**: recommended, runs on your phone, no computer needed
 
 Get a phone alert the moment a Microsoft Rewards gift card comes back in stock.
 
@@ -400,7 +400,7 @@ excludes them.
 - [x] **Server mode**: run 24/7 on a Raspberry Pi, old laptop or cloud VM
 - [x] **macOS background agent**: start at login, survive closing the terminal
 - [x] **Lite mode** (v2.1): no browser needed, standard library only
-- [x] **Android app** (v3.0.0): native, 58 KB, checks every 10 min, in-app sign-in. See [`android/`](../android/README.md)
+- [x] **Android app** (v3.0.1): native, 58 KB, checks every 10 min, in-app sign-in. See [`android/`](../android/README.md)
 - [ ] More stores/regions tested
 - [ ] Optional daily summary
 

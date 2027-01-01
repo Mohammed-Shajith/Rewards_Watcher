@@ -17,8 +17,8 @@ android {
         applicationId "io.github.mohammedshajith.rewardswatcher"
         minSdk 29          // Android 10+
         targetSdk 35       // Android 15
-        versionCode 3
-        versionName "3.0.0"
+        versionCode 4
+        versionName "3.0.1"
     }
 
     signingConfigs {

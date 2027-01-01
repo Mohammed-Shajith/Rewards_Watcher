@@ -1,9 +1,11 @@
-# systemd service for Rewards_Watcher (Linux servers / Raspberry Pi).
-# Don't edit by hand: deploy/install-service.sh fills in USER and DIR.
+# systemd service for Rewards_Watcher (Linux servers, Raspberry Pi, Azure VM).
+# Don't edit by hand: deploy/install-service.sh fills in __USER__ and __DIR__.
 [Unit]
 Description=Rewards_Watcher (Microsoft Rewards restock alerts)
 Wants=network-online.target
 After=network-online.target
+# Never give up restarting, however often it crashes.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -13,6 +15,8 @@ ExecStart=__DIR__/.venv/bin/python __DIR__/rewards_watcher.py run
 Environment=PYTHONUNBUFFERED=1
 Restart=always
 RestartSec=30
+NoNewPrivileges=true
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target

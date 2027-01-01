@@ -70,7 +70,10 @@ final class Parser {
                 it.title = !full.isEmpty() && !full.equals("$undefined") ? full : o.optString("title", it.id);
                 it.price = o.optLong("price", -1);
                 // isDisabled means "out of stock" only when signed in
-                it.inStock = !o.optBoolean("isDisabled", true);
+                // Out of stock only when the flag is the real boolean true. The store sends
+                // the text "$undefined" (no value) when a card is available.
+                Object flag = o.opt("isDisabled");
+                it.inStock = !(Boolean.TRUE.equals(flag) || "true".equals(flag));
                 it.url = base + o.optString("href", "/redeem/sku/" + it.id);
                 r.items.put(it.id, it);
             }
